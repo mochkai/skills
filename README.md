@@ -23,11 +23,19 @@ bin/skills mine                           # list your library
 ```
 Add more upstreams by appending `name<TAB>git-url` to `sources.tsv`, then run `bin/skills fetch`.
 
-## Using the skills
-- **Agent farm** (`~/agents`): the library is loaded automatically. To preload skills into a specific agent, add this to its frontmatter:
-  `skills: code-review-checklist, webapp-testing`
-- **Any Claude Code session**: `claude --plugin-dir ~/skills`
-- **Everywhere, permanently**: install it as a plugin from this repo once it is on GitHub.
+## Attaching skills to a project
+Skills are attached **per project**. They are copied into `<project>/.claude/skills/`, where Claude Code loads them for that project only (CLI, VS Code, desktop app and agent farm alike). Each copy's library version is recorded in `<project>/.claude/skills.lock.json`.
+```bash
+bin/skills attach ~/code/my-app code-review-checklist webapp-testing
+git -C ~/code/my-app add .claude && git -C ~/code/my-app commit -m "Attach skills"
+
+bin/skills attached ~/code/my-app      # up to date / library newer / edited in project
+bin/skills sync ~/code/my-app          # pull newer library versions (never overwrites in-project edits)
+bin/skills detach ~/code/my-app webapp-testing
+```
+- **Agent farm**: agents see only the skills **committed** in the target repo. To preload a skill into a specific role, add `skills: code-review-checklist` to that agent's frontmatter in `~/agents/agents/*.md`.
+- **Workflow**: edit skills here in the library, commit, then `sync` each project. If you edit a skill inside a project, `sync` skips it until you move the change back here.
+- The repo is also a plugin (`.claude-plugin/`). Use `claude --plugin-dir ~/skills` to try the whole library in a one-off session without attaching anything.
 
 ## Licenses
 Imported skills keep their upstream `LICENSE.txt`. Anthropic's document skills (docx, pdf, pptx, xlsx) are source-available rather than open source, so keep this repo **private** if you import them.

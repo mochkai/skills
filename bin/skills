@@ -188,6 +188,96 @@ cmd_mine() {
   done
 }
 
+# ---------- per-project attachment ----------
+# Skills are copied into <project>/.claude/skills/<name> (Claude Code loads them for that project only)
+# and recorded in <project>/.claude/skills.lock.json, so sync can update them without clobbering local edits.
+dirhash() { (cd "$1" && find . -type f ! -name UPSTREAM.json -print0 | sort -z | xargs -0 sha256sum) | sha256sum | cut -c1-16; }
+
+lock() {  # lock <project> get|set|del|list [name] [commit] [hash]
+  node -e '
+    const fs=require("fs"), [f,op,n,c,h]=process.argv.slice(1);
+    let j={library:"~/skills",skills:{}}; try{j=JSON.parse(fs.readFileSync(f,"utf8"))}catch{}
+    if(op==="get"){const e=j.skills[n]; if(e) console.log(e.commit+" "+e.hash); process.exit(0)}
+    if(op==="list"){for(const k of Object.keys(j.skills).sort()) console.log(k); process.exit(0)}
+    if(op==="set") j.skills[n]={commit:c,hash:h,attached:new Date().toISOString()};
+    if(op==="del") delete j.skills[n];
+    fs.mkdirSync(require("path").dirname(f),{recursive:true});
+    fs.writeFileSync(f,JSON.stringify(j,null,2)+"\n");
+  ' "$1/.claude/skills.lock.json" "${@:2}"
+}
+
+project_dir() { [ -d "${1:-}" ] || die "project folder not found: ${1:-<missing>}"; realpath "$1"; }
+
+lib_commit() {
+  [ -z "$(git -C "$ROOT" status --porcelain -- "skills/$1")" ] \
+    || echo "WARNING: skills/$1 has uncommitted changes in the library; commit them so the project records a real version" >&2
+  git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo uncommitted
+}
+
+copy_skill() {  # copy_skill <name> <dest-dir>
+  rm -rf "$2"; mkdir -p "$(dirname "$2")"; cp -r "$SK/$1" "$2"; rm -f "$2/UPSTREAM.json"
+}
+
+cmd_attach() {
+  local P; P="$(project_dir "${1:-}")"; shift
+  [ $# -gt 0 ] || die "usage: attach <project> <skill> [skill...]"
+  for name in "$@"; do
+    [ -f "$SK/$name/SKILL.md" ] || die "no skill '$name' in library (see: bin/skills mine)"
+    local dest="$P/.claude/skills/$name"
+    if [ -e "$dest" ]; then
+      [ -n "$(lock "$P" get "$name")" ] && { echo "= $name already attached (use: bin/skills sync $P)"; continue; }
+      die "$dest exists and is not managed by the library; remove or rename it first"
+    fi
+    copy_skill "$name" "$dest"
+    lock "$P" set "$name" "$(lib_commit "$name")" "$(dirhash "$dest")"
+    echo "+ attached $name -> $P/.claude/skills/$name"
+  done
+  echo "commit them with the project:  git -C $P add .claude && git -C $P commit -m 'Attach skills'"
+}
+
+cmd_detach() {
+  local P; P="$(project_dir "${1:-}")"; shift
+  for name in "$@"; do
+    [ -n "$(lock "$P" get "$name")" ] || die "$name is not attached to $P"
+    rm -rf "$P/.claude/skills/$name"; lock "$P" del "$name"; echo "- detached $name"
+  done
+}
+
+cmd_attached() {
+  local P; P="$(project_dir "${1:-}")"
+  local names; names="$(lock "$P" list)"
+  [ -n "$names" ] || { echo "no library skills attached to $P"; return 0; }
+  while read -r name; do
+    read -r commit hash <<<"$(lock "$P" get "$name")"
+    local dest="$P/.claude/skills/$name" state
+    if   [ ! -d "$dest" ];                      then state="MISSING in project"
+    elif [ ! -d "$SK/$name" ];                  then state="removed from library"
+    elif [ "$(dirhash "$dest")" != "$hash" ];   then state="edited in project (sync will skip it)"
+    elif [ "$(dirhash "$SK/$name")" != "$hash" ]; then state="library has a newer version -> run sync"
+    else state="up to date"; fi
+    printf '%-24s @%-8s %s\n' "$name" "$commit" "$state"
+  done <<<"$names"
+}
+
+cmd_sync() {
+  local P; P="$(project_dir "${1:-}")"; shift
+  local names; names="${*:-$(lock "$P" list)}"
+  [ -n "$names" ] || { echo "nothing attached"; return 0; }
+  for name in $names; do
+    read -r commit hash <<<"$(lock "$P" get "$name")"
+    [ -n "$hash" ] || { echo "! $name is not attached"; continue; }
+    local dest="$P/.claude/skills/$name"
+    [ -d "$SK/$name" ] || { echo "! $name no longer exists in library, skipped"; continue; }
+    if [ -d "$dest" ] && [ "$(dirhash "$dest")" != "$hash" ]; then
+      echo "! $name was edited inside the project, skipped. Move the edits into ~/skills, or detach and attach again to overwrite"; continue
+    fi
+    if [ "$(dirhash "$SK/$name")" = "$hash" ] && [ -d "$dest" ]; then echo "= $name up to date"; continue; fi
+    copy_skill "$name" "$dest"
+    lock "$P" set "$name" "$(lib_commit "$name")" "$(dirhash "$dest")"
+    echo "↑ $name updated"
+  done
+}
+
 case "${1:-help}" in
   fetch)    shift; cmd_fetch "$@" ;;
   list)     shift; cmd_list "$@" ;;
@@ -197,6 +287,10 @@ case "${1:-help}" in
   new)      shift; cmd_new "$@" ;;
   validate) shift; cmd_validate "$@" ;;
   mine)     shift; cmd_mine "$@" ;;
+  attach)   shift; cmd_attach "$@" ;;
+  detach)   shift; cmd_detach "$@" ;;
+  attached) shift; cmd_attached "$@" ;;
+  sync)     shift; cmd_sync "$@" ;;
   *) cat <<'EOF'
 bin/skills <command>
   fetch                         clone/update every upstream in sources.tsv
@@ -207,6 +301,12 @@ bin/skills <command>
   new <name> "<description>"    scaffold a new skill of your own
   validate                      check every skill's SKILL.md
   mine                          list skills in your library
+
+per project (copies into <project>/.claude/skills, tracked in .claude/skills.lock.json):
+  attach <project> <skill>...   attach library skills to a project
+  attached <project>            show attached skills and whether they are up to date
+  sync <project> [skill...]     pull newer library versions (skips skills edited in the project)
+  detach <project> <skill>...   remove skills from a project
 EOF
   ;;
 esac
