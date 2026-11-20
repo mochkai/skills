@@ -1,7 +1,0 @@
-{
-  "source": "anthropics",
-  "url": "https://github.com/anthropics/skills.git",
-  "path": "skills/webapp-testing",
-  "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
-  "imported": "2026-11-20T07:18:44Z"
-}
