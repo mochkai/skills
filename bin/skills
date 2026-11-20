@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+# Skill library manager. Run `bin/skills help` for usage.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+UP="$ROOT/.upstream"
+SK="$ROOT/skills"
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+# Print a frontmatter field from SKILL.md (handles quoted values and YAML > / | multi-line blocks)
+field() {
+  awk -v f="$2" '
+    NR==1 && /^---$/ {fm=1; next}
+    fm && /^---$/ {exit}
+    !fm {exit}
+    grab && /^[ \t]+/ {sub(/^[ \t]+/, ""); out = out (out ? " " : "") $0; next}
+    grab {exit}
+    index($0, f ":") == 1 {
+      v = substr($0, length(f) + 2); sub(/^[ \t]+/, "", v)
+      if (v ~ /^[>|][-+]?$/) {grab=1; next}
+      gsub(/^["\x27]|["\x27]$/, "", v); out = v; exit
+    }
+    END {print out}' "$1"
+}
+
+sources() { grep -v '^#' "$ROOT/sources.tsv" | grep -v '^[[:space:]]*$'; }
+
+source_url() { sources | awk -F'\t' -v n="$1" '$1==n{print $2}'; }
+
+# Locate an upstream skill dir: the folder named <skill> that contains SKILL.md
+find_upstream() {
+  local src="$1" skill="$2"
+  [ -d "$UP/$src" ] || die "source '$src' not fetched. Run: bin/skills fetch"
+  find "$UP/$src" -path '*/.git' -prune -o -type d -name "$skill" -exec test -f '{}/SKILL.md' \; -print | head -1
+}
+
+cmd_fetch() {
+  sources | while IFS=$'\t' read -r name url; do
+    if [ -d "$UP/$name/.git" ]; then
+      echo "updating $name"; git -C "$UP/$name" pull -q --ff-only
+    else
+      echo "cloning $name"; git clone -q "$url" "$UP/$name"
+    fi
+  done
+}
+
+cmd_list() {
+  local only="${1:-}"
+  for dir in "$UP"/*/; do
+    local src; src="$(basename "$dir")"
+    [ -n "$only" ] && [ "$src" != "$only" ] && continue
+    echo "== $src"
+    find "$dir" -path '*/.git' -prune -o -type f -name SKILL.md -print | sort | while read -r f; do
+      local name; name="$(basename "$(dirname "$f")")"
+      local mark="  "; [ -d "$SK/$name" ] && mark="✓ "
+      printf '%s%-24s %s\n' "$mark" "$name" "$(field "$f" description | cut -c1-90)"
+    done
+  done
+  echo; echo "(✓ = already in your library)"
+}
+
+cmd_import() {
+  local src="${1:?usage: import <source> <skill> [new-name]}" skill="${2:?usage: import <source> <skill> [new-name]}"
+  local dest_name="${3:-$skill}"
+  local from; from="$(find_upstream "$src" "$skill")"
+  [ -n "$from" ] || die "skill '$skill' not found in '$src'. Try: bin/skills list $src"
+  [ -e "$SK/$dest_name" ] && die "skills/$dest_name already exists"
+  cp -r "$from" "$SK/$dest_name"
+  local commit rel
+  commit="$(git -C "$UP/$src" rev-parse HEAD)"
+  rel="${from#"$UP/$src/"}"
+  cat > "$SK/$dest_name/UPSTREAM.json" <<EOF
+{
+  "source": "$src",
+  "url": "$(source_url "$src")",
+  "path": "$rel",
+  "commit": "$commit",
+  "imported": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+}
+EOF
+  if [ "$dest_name" != "$skill" ]; then
+    sed -i "0,/^name:.*/s//name: $dest_name/" "$SK/$dest_name/SKILL.md"
+  fi
+  echo "imported $src/$rel @ ${commit:0:7} -> skills/$dest_name"
+  echo "edit freely; 'bin/skills diff $dest_name' shows your changes and upstream changes"
+}
+
+# Read a key from a skill's UPSTREAM.json
+up() { node -e 'console.log(require(process.argv[1])[process.argv[2]])' "$SK/$1/UPSTREAM.json" "$2"; }
+
+cmd_diff() {
+  local name="${1:?usage: diff <skill>}"
+  [ -f "$SK/$name/UPSTREAM.json" ] || die "skills/$name was not imported from upstream"
+  local src path commit
+  src="$(up "$name" source)"; path="$(up "$name" path)"; commit="$(up "$name" commit)"
+  [ -d "$UP/$src" ] || die "run: bin/skills fetch"
+  local base; base="$(mktemp -d)"
+  trap 'rm -rf "$base"' RETURN
+  git -C "$UP/$src" archive "$commit" "$path" | tar -x -C "$base" \
+    || die "commit ${commit:0:7} is not in the local clone; delete .upstream/$src and run: bin/skills fetch"
+  echo "### YOUR changes since import (upstream ${commit:0:7} -> skills/$name)"
+  diff -ru --exclude=UPSTREAM.json "$base/$path" "$SK/$name" || true
+  echo; echo "### UPSTREAM changes since import (${commit:0:7} -> latest)"
+  git -C "$UP/$src" --no-pager diff --stat "$commit" HEAD -- "$path"
+  git -C "$UP/$src" --no-pager log --oneline "$commit..HEAD" -- "$path"
+}
+
+cmd_update() {
+  local name="${1:?usage: update <skill>}"
+  [ -f "$SK/$name/UPSTREAM.json" ] || die "skills/$name was not imported from upstream"
+  local src path commit head
+  src="$(up "$name" source)"; path="$(up "$name" path)"; commit="$(up "$name" commit)"
+  head="$(git -C "$UP/$src" rev-parse HEAD)"
+  [ "$commit" = "$head" ] && { echo "skills/$name is already at upstream ${head:0:7}"; return; }
+  local tmp; tmp="$(mktemp -d)"; mkdir -p "$tmp/base" "$tmp/new"
+  git -C "$UP/$src" archive "$commit" "$path" | tar -x -C "$tmp/base"
+  git -C "$UP/$src" archive "$head"   "$path" | tar -x -C "$tmp/new"
+  local B="$tmp/base/$path" N="$tmp/new/$path" L="$SK/$name" conflicts=0
+  # 3-way merge per file: base = imported version, theirs = latest upstream, ours = your copy
+  while read -r f; do
+    if [ ! -e "$B/$f" ]; then                       # added upstream
+      if [ ! -e "$L/$f" ]; then mkdir -p "$(dirname "$L/$f")"; cp "$N/$f" "$L/$f"; echo "  + $f"
+      elif ! cmp -s "$L/$f" "$N/$f"; then echo "  ! $f: added upstream but you have a different file (kept yours)"; conflicts=1; fi
+    elif [ ! -e "$N/$f" ]; then                     # removed upstream
+      if [ -e "$L/$f" ] && cmp -s "$L/$f" "$B/$f"; then rm "$L/$f"; echo "  - $f"
+      elif [ -e "$L/$f" ]; then echo "  ! $f: removed upstream but you edited it (kept yours)"; conflicts=1; fi
+    elif [ -e "$L/$f" ]; then                       # in all three: merge
+      cmp -s "$B/$f" "$N/$f" && continue
+      if git merge-file -L yours -L imported -L upstream "$L/$f" "$B/$f" "$N/$f"; then echo "  M $f"
+      else echo "  ! $f: CONFLICT (see <<<<<<< markers)"; conflicts=1; fi
+    fi
+  done < <( (cd "$B" && find . -type f; cd "$N" && find . -type f) | sed 's#^\./##' | sort -u )
+  rm -rf "$tmp"
+  node -e 'const f=process.argv[1],j=require(f);j.commit=process.argv[2];j.updated=new Date().toISOString();require("fs").writeFileSync(f,JSON.stringify(j,null,2)+"\n")' "$L/UPSTREAM.json" "$head"
+  if [ $conflicts = 0 ]; then echo "updated skills/$name to upstream ${head:0:7}. Review: git diff skills/$name"
+  else echo "updated with conflicts, fix the files marked ! above. Review: git diff skills/$name"; fi
+}
+
+cmd_new() {
+  local name="${1:?usage: new <skill-name> \"<description: what it does and when to use it>\"}"
+  local desc="${2:?usage: new <skill-name> \"<description>\"}"
+  [[ "$name" =~ ^[a-z0-9-]+$ ]] || die "name must be lowercase letters, digits and dashes"
+  [ -e "$SK/$name" ] && die "skills/$name already exists"
+  mkdir -p "$SK/$name"
+  cat > "$SK/$name/SKILL.md" <<EOF
+---
+name: $name
+description: $desc
+---
+
+# ${name//-/ }
+
+## When to use
+Describe the situations where this skill applies.
+
+## Instructions
+1. Step one
+2. Step two
+
+## Examples
+Show a short example of input and expected output.
+EOF
+  echo "created skills/$name/SKILL.md"
+}
+
+cmd_validate() {
+  local bad=0
+  for d in "$SK"/*/; do
+    [ -d "$d" ] || continue
+    local n; n="$(basename "$d")"
+    local f="$d/SKILL.md"
+    if [ ! -f "$f" ]; then echo "✗ $n: missing SKILL.md"; bad=1; continue; fi
+    local fn fd; fn="$(field "$f" name)"; fd="$(field "$f" description)"
+    [ "$fn" = "$n" ] || { echo "✗ $n: frontmatter name '$fn' != folder name"; bad=1; }
+    [ -n "$fd" ]     || { echo "✗ $n: missing description"; bad=1; }
+    [ ${#fd} -le 1024 ] || { echo "✗ $n: description over 1024 chars"; bad=1; }
+    [ "$fn" = "$n" ] && [ -n "$fd" ] && echo "✓ $n"
+  done
+  return $bad
+}
+
+cmd_mine() {
+  for d in "$SK"/*/; do
+    [ -f "$d/SKILL.md" ] || continue
+    local n; n="$(basename "$d")"
+    local origin="own"; [ -f "$d/UPSTREAM.json" ] && origin="$(up "$n" source)"
+    printf '%-24s %-12s %s\n' "$n" "[$origin]" "$(field "$d/SKILL.md" description | cut -c1-70)"
+  done
+}
+
+case "${1:-help}" in
+  fetch)    shift; cmd_fetch "$@" ;;
+  list)     shift; cmd_list "$@" ;;
+  import)   shift; cmd_import "$@" ;;
+  diff)     shift; cmd_diff "$@" ;;
+  update)   shift; cmd_update "$@" ;;
+  new)      shift; cmd_new "$@" ;;
+  validate) shift; cmd_validate "$@" ;;
+  mine)     shift; cmd_mine "$@" ;;
+  *) cat <<'EOF'
+bin/skills <command>
+  fetch                         clone/update every upstream in sources.tsv
+  list [source]                 browse upstream skills (✓ = already imported)
+  import <source> <skill> [as]  copy an upstream skill into skills/ (tracks origin commit)
+  diff <skill>                  show your edits + what changed upstream since import
+  update <skill>                merge upstream changes into your (possibly edited) copy
+  new <name> "<description>"    scaffold a new skill of your own
+  validate                      check every skill's SKILL.md
+  mine                          list skills in your library
+EOF
+  ;;
+esac
