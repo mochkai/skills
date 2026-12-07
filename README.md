@@ -5,14 +5,12 @@ My Claude skills. Each folder is one skill, and every folder contains a `SKILL.m
 | Skill | Source | Good for |
 |---|---|---|
 | `code-review-checklist` | mine | reviewing a diff before commit |
-| `code-review` | [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) | two-axis review: repo standards and the spec |
-| `diagnosing-bugs` | [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) | hard bugs and performance regressions |
-| `systematic-debugging` | [obra/superpowers](https://github.com/obra/superpowers) (MIT) | root cause before any fix |
-| `test-driven-development` | [obra/superpowers](https://github.com/obra/superpowers) (MIT) | red-green-refactor |
 | `verification-before-completion` | [obra/superpowers](https://github.com/obra/superpowers) (MIT) | no success claims without evidence |
 | `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills) | UI and visual design |
 | `skill-creator` | [anthropics/skills](https://github.com/anthropics/skills) | writing and testing new skills |
 | `webapp-testing` | [anthropics/skills](https://github.com/anthropics/skills) | Playwright testing of web apps |
+
+Matt Pocock's skills (`tdd`, `code-review`, `diagnosing-bugs`, `implement`, `implement-spec` and others) are installed globally with `npx skills add mattpocock/skills@<name> -g -y`, so they are not copied here. They are the defaults; this library only holds skills that don't overlap with them.
 
 Third-party skills were found on [skills.sh](https://www.skills.sh/) and reviewed before being added (2026-11-20).
 
