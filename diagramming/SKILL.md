@@ -9,7 +9,7 @@ Every diagram should look like it came from the same hand. The reference diagram
 
 - `examples/architecture.png`: the serverless integration platform architecture (Lucid: "Portfolio - Serverless integration platform", page "Architecture").
 - `examples/sequence.png`: the same platform as a sequence diagram (same document, page 2). Thiago likes this one as it is.
-- `examples/flowchart.png`: a flowchart of the same platform for non-technical readers, built from this skill (Lucid: "Portfolio - Diagramming skill example flowchart").
+- `examples/flowchart.png`: the same platform as a flowchart (same document, "Flow" tab). The model for labels: short, direct, naming each component.
 - The client workflow diagrams in Lucid ("... - Workflow Diagrams"): the reference for flowcharts. They are client work, so never copy their content, names or logos into anything public. Take only the style described below.
 
 Look at the example PNGs before drawing. When in doubt, open the Lucid documents and copy what they do.
@@ -67,7 +67,7 @@ All outlines are 4 px. Text inside is Inter 10 pt, centred.
 ### Lines and labels
 
 - 4 px, `#6F7681`, elbow, filled arrowhead. A failure path is the one line drawn in red (`#E81313`).
-- Decision branches are labelled **YES** and **NO**: uppercase, bold, black, 8 pt, next to where the line leaves the diamond: right of a line going down, above a line going sideways. The main path (usually YES) continues down; the other branch goes sideways. In Standard Import, use `"side": "bottom"`: it puts the labels right of a downward line and above a sideways one, as in the references. (`"top"` puts them on the opposite sides, as in `examples/flowchart.png`.)
+- Decision branches are labelled **YES** and **NO**: uppercase, bold, black, 8 pt, next to where the line leaves the diamond: right of a line going down, above a line going sideways. The main path (usually YES) continues down; the other branch goes sideways. In Standard Import, use `"side": "bottom"`: it puts the labels right of a downward line and above a sideways one, as in the references. (`"top"` puts them on the opposite sides.)
 - Other line labels (in system overviews) are bold, lower case, 8 to 10 pt, and say what travels: "trigger event", "call summary", "risk flags", "create, update", "auth".
 
 ### Layout
