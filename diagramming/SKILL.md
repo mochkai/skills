@@ -9,7 +9,7 @@ Every diagram should look like it came from the same hand. The reference diagram
 
 - `examples/architecture.png`: the serverless integration platform architecture (Lucid: "Portfolio - Serverless integration platform", page "Architecture").
 - `examples/sequence.png`: the same platform as a sequence diagram (same document, page 2). Thiago likes this one as it is.
-- `examples/flowchart.png`: a flowchart of the same platform for non-technical readers, built from this skill (Lucid: "Portfolio - Diagramming skill example flowchart").
+- `examples/flowchart.png`: the same platform as a flowchart (same document, "Flow" tab). The model for labels: short, direct, naming each component.
 - The client workflow diagrams in Lucid ("... - Workflow Diagrams"): the reference for flowcharts. They are client work, so never copy their content, names or logos into anything public. Take only the style described below.
 
 Look at the example PNGs before drawing. When in doubt, open the Lucid documents and copy what they do.
@@ -32,7 +32,7 @@ Prefer flowcharts: they are the easiest to explain to non-technical people. When
 - **Lines:** grey, solid, elbow (right-angle) routing, filled triangle arrowheads ("Equilateral Arrow"). One arrowhead in the direction of flow; arrowheads on both ends only when data really goes both ways (read and write, request and response, auth).
 - **Flow direction:** top to bottom. Side branches go right (or left when the right is taken) and rejoin the main column below.
 - **Grid:** snap everything to a 40 px grid and line shapes up in columns, so most lines are straight. A line never crosses a shape.
-- **Words:** short, plain-language labels. Say what happens ("Store the payload"), not how the code names it, unless the audience is technical and the name helps. Sentence case. Spell-check every label (past diagrams shipped with "Agateway", "manualy", "sumary", "Exmple").
+- **Words: labels, not sentences.** A diagram is a direct map of what happens in the system, not a story told with arrows. Each box is a short label of two to five words that names the component and what it does: "API Gateway", "API key valid?", "Payload stored in S3", "SNS message trigger", "SQS queue", "Lambda reads payload from S3", "Third-party API call". Never narrate ("Announce that a new alert has arrived", "Wait in line to be processed"). Name the real component even in a flowchart for non-technical readers: it is the box's shape, colour and order that make it easy to follow, not friendlier wording. Use `+` and `/` to keep labels short ("Payload + JSON config header", "Ticket created / updated"). Sentence case. Spell-check every label (past diagrams shipped with "Agateway", "manualy", "sumary", "Exmple").
 - **Title:** one bold title per page when the diagram stands alone (a client handover): 14 pt bold, `#282C33`, centred above the diagram, phrased as what the reader learns ("Rollout: who, in what order, and how we know"). Portfolio images have no title inside: the page caption names them.
 
 ## Flowcharts
@@ -67,7 +67,7 @@ All outlines are 4 px. Text inside is Inter 10 pt, centred.
 ### Lines and labels
 
 - 4 px, `#6F7681`, elbow, filled arrowhead. A failure path is the one line drawn in red (`#E81313`).
-- Decision branches are labelled **YES** and **NO**: uppercase, bold, black, 8 pt, next to where the line leaves the diamond: right of a line going down, above a line going sideways. The main path (usually YES) continues down; the other branch goes sideways. In Standard Import, `"side": "top"` put the labels left of and below the line in testing (see `examples/flowchart.png`), so check the export and flip the side if needed.
+- Decision branches are labelled **YES** and **NO**: uppercase, bold, black, 8 pt, next to where the line leaves the diamond: right of a line going down, above a line going sideways. The main path (usually YES) continues down; the other branch goes sideways. In Standard Import, use `"side": "bottom"`: it puts the labels right of a downward line and above a sideways one, as in the references. (`"top"` puts them on the opposite sides.)
 - Other line labels (in system overviews) are bold, lower case, 8 to 10 pt, and say what travels: "trigger event", "call summary", "risk flags", "create, update", "auth".
 
 ### Layout
@@ -121,7 +121,7 @@ The reference: `examples/sequence.png`. Keep this style exactly.
 
 - Build it with `lucid_create_sequence_diagram` (PlantUML) and Lucid's default blue theme. Don't restyle it.
 - **Participants** in the order the request travels, left to right: the source, each resource, then the third party at the far right. Data stores (S3, DynamoDB) are `database` participants (cylinders); everything else is a box. Name them plainly: "Monitoring platform", "API Gateway", "Lambda", "Third-party tool".
-- **Messages** are short sentences of what happens, not API calls: "Store the payload", "Read the stored OAuth token", "Send the reshaped payload (for example, create or update a ticket)".
+- **Messages** are short labels of what happens: "Store the payload", "Read the stored OAuth token", "Send the reshaped payload".
 - **Replies** that matter are dashed return arrows ("Access token", "Response"). Leave out replies that add nothing.
 - **Internal work** inside one participant is a note over it ("Reshape the payload as the configuration says").
 - **Conditional steps** go in an `opt` group with the condition in brackets ("[No usable token]"); alternatives in `alt`.
@@ -133,7 +133,9 @@ The reference: `examples/sequence.png`. Keep this style exactly.
 3. Write the Standard Import JSON with the sizes, colours and classes above. Use `"Inter"` in the text HTML, `rectangle`/`process`/`decision`/`terminator` shapes with `style.stroke` set to the owner colour and width 4, and `namedShape` for AWS icons.
 4. Run `lucid_validate_diagram_specification`, fix every finding, then `lucid_create_diagram_from_specification` (with `use_assisted_layout: false`, since the positions are deliberate).
 5. Export each page with `lucid_export_document_as_PNG` and look at it next to the examples. Fix crossings, uneven gaps, cramped labels and typos, then export again.
-6. Name the document "<Context> - <Subject>" ("Portfolio - Serverless integration platform") and one page per diagram, titled by what it shows.
+6. **One document per subject, one tab per diagram.** All related diagrams (the architecture, sequence and flow of one system, or every diagram for one client) live in the same Lucid document, each on its own page (tab), titled by what it shows ("Architecture", "Sequence", "Flow"). Name the document "<Context> - <Subject>" ("Portfolio - Serverless integration platform").
+   - Before creating anything, search Lucid for the subject's document. If it exists, add the new diagram there as a new tab; never start a separate document for it.
+   - Standard Import always creates a new document, so build the diagram there, then copy its page into the subject's document with `lucid_run_script` on that document: `await skills.pages.duplicatePages({ sourceDocumentId: "<new document id>", position: "last" })`, then `skills.pages.setTitle(<page id>, "<Tab name>")`. Export the new tab to check it, and tell Thiago the temporary document can be deleted.
 
 ## Putting a diagram on the portfolio
 
@@ -151,6 +153,8 @@ For `mochkai/mochkai-portfolio`:
 - [ ] Every colour means what the tables above say, and nothing is coloured for decoration.
 - [ ] AWS resources use the real AWS 2024 icons, all 80 × 80, labelled beside them.
 - [ ] Lines are elbow, grey, arrowed, and never cross a shape; decisions have YES and NO.
-- [ ] Labels are plain language, consistent in case, and spell-checked.
+- [ ] Every label is two to five words naming the component and the action, with no narration; consistent in case and spell-checked.
+- [ ] Text fits its shape: diamonds hold about 15 characters, so put the component in the box before the decision ("API Gateway", then "API key valid?").
 - [ ] Nothing from client work (names, people, logos) appears in a public diagram.
+- [ ] It is a tab in the subject's existing Lucid document, not a document of its own.
 - [ ] Exported, looked at, and compared with the examples.
