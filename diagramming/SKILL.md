@@ -1,0 +1,156 @@
+---
+name: diagramming
+description: Thiago's house style for architecture, flow and sequence diagrams, built in Lucid. Use whenever you draw, redraw or review a diagram for him (portfolio pages, client handovers, case studies, proposals), so every new diagram matches the ones he has already approved.
+---
+
+# Diagramming
+
+Every diagram should look like it came from the same hand. The reference diagrams are:
+
+- `examples/architecture.png`: the serverless integration platform architecture (Lucid: "Portfolio - Serverless integration platform", page "Architecture").
+- `examples/sequence.png`: the same platform as a sequence diagram (same document, page 2). Thiago likes this one as it is.
+- `examples/flowchart.png`: a flowchart of the same platform for non-technical readers, built from this skill (Lucid: "Portfolio - Diagramming skill example flowchart").
+- The client workflow diagrams in Lucid ("... - Workflow Diagrams"): the reference for flowcharts. They are client work, so never copy their content, names or logos into anything public. Take only the style described below.
+
+Look at the example PNGs before drawing. When in doubt, open the Lucid documents and copy what they do.
+
+## Pick the diagram type for the audience
+
+| Type | Use it for | Audience |
+|---|---|---|
+| **Flowchart** (default) | what happens, in what order, and which decisions change the path | anyone, especially non-technical readers: clients, managers, recruiters |
+| **Architecture** | which resources exist and how data moves between them | technical readers |
+| **Sequence** | the exact order of calls between systems, including optional branches and replies | technical readers who need the detail |
+
+Prefer flowcharts: they are the easiest to explain to non-technical people. When a technical diagram is needed, pair it with a flowchart of the same thing whenever the reader might not be technical (for example an architecture for engineers and a flowchart of the same lifecycle for everyone else).
+
+## Shared rules (all types)
+
+- **Tool:** Lucid, through the Lucid MCP tools (see "Building it in Lucid" below). Thiago edits the diagrams there afterwards, so they must be real Lucid shapes, not images.
+- **Font:** Inter everywhere. Text is black (`#000000`) or near-black (`#282C33`).
+- **Background:** plain white. No shadows, gradients, fills behind groups or decorative shapes.
+- **Lines:** grey, solid, elbow (right-angle) routing, filled triangle arrowheads ("Equilateral Arrow"). One arrowhead in the direction of flow; arrowheads on both ends only when data really goes both ways (read and write, request and response, auth).
+- **Flow direction:** top to bottom. Side branches go right (or left when the right is taken) and rejoin the main column below.
+- **Grid:** snap everything to a 40 px grid and line shapes up in columns, so most lines are straight. A line never crosses a shape.
+- **Words:** short, plain-language labels. Say what happens ("Store the payload"), not how the code names it, unless the audience is technical and the name helps. Sentence case. Spell-check every label (past diagrams shipped with "Agateway", "manualy", "sumary", "Exmple").
+- **Title:** one bold title per page when the diagram stands alone (a client handover): 14 pt bold, `#282C33`, centred above the diagram, phrased as what the reader learns ("Rollout: who, in what order, and how we know"). Portfolio images have no title inside: the page caption names them.
+
+## Flowcharts
+
+The reference: the client workflow diagrams. Each shape's **outline colour says who or what owns the step**; fills stay white.
+
+### Shapes
+
+| Shape | Lucid class | Size | Use |
+|---|---|---|---|
+| Process (rectangle) | `ProcessBlock` | 240 × 120 | a step |
+| Decision (diamond) | `DecisionBlock` | 160 × 160 | a yes/no question, ending in "?" ("Pod found?", "Targets met?") |
+| Terminator (pill) | `TerminatorBlockV2` | 240 × 120 | where a path starts or ends: an outcome or a trigger |
+| Circle connector | `ConnectorBlock` | 160 × 160 | a jump to another flow ("GoTo: Create pod"), in grey |
+| Brand icon in a circle | the brand's block (for example `SFASalesforceLogoBlock`) inside a 160 × 160 circle outlined in the brand's colour | 160 | an external system that starts the flow (at the top) |
+| Small brand badge | a 50 × 50 circle outlined in the step's colour, with the brand icon (for example `SlackAgenticBlock`) inside, centred on the top edge of the step | 50 | the step happens in that tool (a Slack message) |
+| Brand icon in a filled circle | 120 × 120, the brand colour as fill, white glyph (phone for a call recorder, sparkles for AI) | 120 | a service the step calls, beside the step with a two-way arrow |
+
+All outlines are 4 px. Text inside is Inter 10 pt, centred.
+
+### Outline colours
+
+| Colour | Hex | Meaning |
+|---|---|---|
+| Orange | `#FC9432` | the default: a step our own service or workflow performs, and its decisions |
+| Blue | `#0084CB` | an external system of record (CRM, source platform) and things that happen there: the trigger, a record update, a signal written back, the people outside (buyers) |
+| Purple | `#BA23F6` | a human-in-the-loop touchpoint: a message or approval request to a person (Slack, email) |
+| Red | `#E81313` | a risk, failure or alert path; something that must never happen; a step where things can be lost (a queue) |
+| Green | `#42AD03` | in scope, safe, done: scope and success notes |
+| Grey | `#6F7681` | neutral ends ("Drop event"), jumps to other flows, and every line |
+
+### Lines and labels
+
+- 4 px, `#6F7681`, elbow, filled arrowhead. A failure path is the one line drawn in red (`#E81313`).
+- Decision branches are labelled **YES** and **NO**: uppercase, bold, black, 8 pt, next to where the line leaves the diamond: right of a line going down, above a line going sideways. The main path (usually YES) continues down; the other branch goes sideways. In Standard Import, `"side": "top"` put the labels left of and below the line in testing (see `examples/flowchart.png`), so check the export and flip the side if needed.
+- Other line labels (in system overviews) are bold, lower case, 8 to 10 pt, and say what travels: "trigger event", "call summary", "risk flags", "create, update", "auth".
+
+### Layout
+
+- One main column; process boxes 80 px apart vertically (a 200 px pitch for 120 px boxes) and columns 320 px apart (240 px boxes plus an 80 px gap).
+- A decision sits on the column's centre line; its side branch lands in the next column.
+- Loops (retry, "edit and try again") go back up on the outside of the column and enter the target from the side.
+- Several short scenarios (use cases, risks) sit side by side as separate columns under one title, each starting from a pill or brand circle, rather than one giant chart.
+- A **system overview** ("Handover: systems and data flows") is a flowchart too: our service in the middle (orange), external systems around it as brand circles or blue boxes, people as purple boxes with a badge, and labelled two-way arrows for each data exchange.
+
+## Architecture diagrams
+
+The reference: `examples/architecture.png`.
+
+- **Real AWS icons** from Lucid's AWS 2024 library (`namedShape`, class names below), every one 80 × 80 with no outline. One icon per real resource. Never draw a service with basic shapes.
+- **Label to the side, not below:** the text sits left of the icon, right-aligned, Inter 8 pt, in the words a reader uses ("S3", "SNS", "Lambda function"), two lines at most. A label goes below the icon only when the left side is taken (the DynamoDB table beside the Lambda in the reference).
+- **External platforms** use the generic web icon (`GenericWebSAP2025`, 80 × 76): grey `#5B738B` for the source that sends data in, blue `#2395FF` for the third party it lands in. Label it by role: "Source platform", "Third-party platform".
+- **Spine:** the request path is one vertical column, top (source) to bottom (destination), icons 80 px apart (a 160 px pitch).
+- **Side resources** (a database, a cache) sit to the right of the resource that uses them, on the same row.
+- **Lines:** 3 px, `#4C535D`, elbow with 5 px rounding, filled arrowheads. Two-way arrows for read/write. A loop back up the spine (a token cache read from and written to S3) runs on the right of the column.
+- **Line labels** say what travels, Inter 7 pt, black, beside the line: "Webhook + configuration headers", "OAuth token cache".
+- **Cross-cutting concerns** (monitoring, logging): a dashed curly brace (`BraceNoteBlock`, 3 px `#4C535D`, dashed) spanning the resources it covers, with a dashed arrow from its tip to the service on the right (CloudWatch). Don't draw a line from every resource.
+- **No layer boxes** for a small system: the spine and the brace say enough. For a large system, group by layer with plain rectangles (2 px, colour-coded title in bold caps) only if a single spine no longer fits.
+
+### AWS 2024 class names
+
+| Resource | `className` | Icon colour |
+|---|---|---|
+| API Gateway | `ArchAmazonAPIGatewayAWS2024` | `#8C4FFF` |
+| Lambda | `ArchAWSLambdaAWS2024` | `#ED7100` |
+| S3 | `ArchAmazonSimpleStorageServiceAWS2024` | `#7AA116` |
+| SNS | `ArchAmazonSimpleNotificationServiceAWS2024` | `#E7157B` |
+| SQS | `ArchAmazonSimpleQueueServiceAWS2024` | `#E7157B` |
+| DynamoDB | `ArchAmazonDynamoDBAWS2024` | `#C925D1` |
+| CloudWatch | `ArchAmazonCloudWatchAWS2024` | `#E7157B` |
+| EventBridge | `ArchAmazonEventBridgeAWS2024` | `#E7157B` |
+| Bedrock | `ArchAmazonBedrockAWS2024` | `#01A88D` |
+| CloudFront | `ArchAmazonCloudFrontAWS2024` | `#8C4FFF` |
+| Route 53 | `ArchAmazonRoute53AWS2024` | `#8C4FFF` |
+| WAF | `ArchAWSWAFAWS2024` | `#DD344C` |
+| IAM | `ArchAWSIdentityandAccessManagementAWS2024` | `#DD344C` |
+| RDS | `ArchAmazonRDSAWS2024` | `#C925D1` |
+| Fargate | `ArchAWSFargateAWS2024` | `#ED7100` |
+| EC2 | `ArchAmazonEC2AWS2024` | `#ED7100` |
+
+Anything else: look it up in `lucid://shape-libraries/aws-2024/common` or the per-category catalogues (`lucid://shape-libraries/aws-2024/{category}`). Azure and Google Cloud have their own libraries there.
+
+## Sequence diagrams
+
+The reference: `examples/sequence.png`. Keep this style exactly.
+
+- Build it with `lucid_create_sequence_diagram` (PlantUML) and Lucid's default blue theme. Don't restyle it.
+- **Participants** in the order the request travels, left to right: the source, each resource, then the third party at the far right. Data stores (S3, DynamoDB) are `database` participants (cylinders); everything else is a box. Name them plainly: "Monitoring platform", "API Gateway", "Lambda", "Third-party tool".
+- **Messages** are short sentences of what happens, not API calls: "Store the payload", "Read the stored OAuth token", "Send the reshaped payload (for example, create or update a ticket)".
+- **Replies** that matter are dashed return arrows ("Access token", "Response"). Leave out replies that add nothing.
+- **Internal work** inside one participant is a note over it ("Reshape the payload as the configuration says").
+- **Conditional steps** go in an `opt` group with the condition in brackets ("[No usable token]"); alternatives in `alt`.
+
+## Building it in Lucid
+
+1. Read the Lucid MCP guides first: `lucid://skills/diagram-specification` (Standard Import JSON), plus `lucid://skills/diagram-layout` and `lucid://skills/diagram-layout-flowchart` for flowcharts, or `lucid://skills/sequence-diagram-specification` for sequence diagrams.
+2. Sketch the content as a list first (steps, decisions, branches, who owns each), and check it with Thiago if anything is unclear. The content matters more than the drawing.
+3. Write the Standard Import JSON with the sizes, colours and classes above. Use `"Inter"` in the text HTML, `rectangle`/`process`/`decision`/`terminator` shapes with `style.stroke` set to the owner colour and width 4, and `namedShape` for AWS icons.
+4. Run `lucid_validate_diagram_specification`, fix every finding, then `lucid_create_diagram_from_specification` (with `use_assisted_layout: false`, since the positions are deliberate).
+5. Export each page with `lucid_export_document_as_PNG` and look at it next to the examples. Fix crossings, uneven gaps, cramped labels and typos, then export again.
+6. Name the document "<Context> - <Subject>" ("Portfolio - Serverless integration platform") and one page per diagram, titled by what it shows.
+
+## Putting a diagram on the portfolio
+
+For `mochkai/mochkai-portfolio`:
+
+- Export at about 2x so it stays sharp when zoomed, save it under `public/images/projects/diagrams/` with a kebab-case name, and record its real pixel `width` and `height`.
+- Write `alt` as the flow in sentences: who sends what to whom, and what happens on each branch.
+- `caption` as "Name — what it shows" ("Webhook and integration processing — step by step").
+- `description`: two short paragraphs, the first on what the diagram shows, the second on the part worth noticing.
+- Follow the repo's process: a GitHub issue first, then a branch and a pull request.
+
+## Checklist before handing a diagram over
+
+- [ ] The type fits the audience (a flowchart unless the reader is technical).
+- [ ] Every colour means what the tables above say, and nothing is coloured for decoration.
+- [ ] AWS resources use the real AWS 2024 icons, all 80 × 80, labelled beside them.
+- [ ] Lines are elbow, grey, arrowed, and never cross a shape; decisions have YES and NO.
+- [ ] Labels are plain language, consistent in case, and spell-checked.
+- [ ] Nothing from client work (names, people, logos) appears in a public diagram.
+- [ ] Exported, looked at, and compared with the examples.
