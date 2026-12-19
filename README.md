@@ -7,6 +7,7 @@ My Claude skills. Each folder is one skill, and every folder contains a `SKILL.m
 | Skill | Source | Good for |
 |---|---|---|
 | `code-review-checklist` | mine | reviewing a diff before commit |
+| `diagramming` | mine | architecture, flow and sequence diagrams in my style, built in Lucid |
 | `verification-before-completion` | [obra/superpowers](https://github.com/obra/superpowers) (MIT) | no success claims without evidence |
 | `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills) | UI and visual design |
 | `skill-creator` | [anthropics/skills](https://github.com/anthropics/skills) | writing and testing new skills |
