@@ -67,7 +67,7 @@ All outlines are 4 px. Text inside is Inter 10 pt, centred.
 ### Lines and labels
 
 - 4 px, `#6F7681`, elbow, filled arrowhead. A failure path is the one line drawn in red (`#E81313`).
-- Decision branches are labelled **YES** and **NO**: uppercase, bold, black, 8 pt, next to where the line leaves the diamond: right of a line going down, above a line going sideways. The main path (usually YES) continues down; the other branch goes sideways. In Standard Import, `"side": "top"` put the labels left of and below the line in testing (see `examples/flowchart.png`), so check the export and flip the side if needed.
+- Decision branches are labelled **YES** and **NO**: uppercase, bold, black, 8 pt, next to where the line leaves the diamond: right of a line going down, above a line going sideways. The main path (usually YES) continues down; the other branch goes sideways. In Standard Import, use `"side": "bottom"`: it puts the labels right of a downward line and above a sideways one, as in the references. (`"top"` puts them on the opposite sides, as in `examples/flowchart.png`.)
 - Other line labels (in system overviews) are bold, lower case, 8 to 10 pt, and say what travels: "trigger event", "call summary", "risk flags", "create, update", "auth".
 
 ### Layout
@@ -133,7 +133,9 @@ The reference: `examples/sequence.png`. Keep this style exactly.
 3. Write the Standard Import JSON with the sizes, colours and classes above. Use `"Inter"` in the text HTML, `rectangle`/`process`/`decision`/`terminator` shapes with `style.stroke` set to the owner colour and width 4, and `namedShape` for AWS icons.
 4. Run `lucid_validate_diagram_specification`, fix every finding, then `lucid_create_diagram_from_specification` (with `use_assisted_layout: false`, since the positions are deliberate).
 5. Export each page with `lucid_export_document_as_PNG` and look at it next to the examples. Fix crossings, uneven gaps, cramped labels and typos, then export again.
-6. Name the document "<Context> - <Subject>" ("Portfolio - Serverless integration platform") and one page per diagram, titled by what it shows.
+6. **One document per subject, one tab per diagram.** All related diagrams (the architecture, sequence and flow of one system, or every diagram for one client) live in the same Lucid document, each on its own page (tab), titled by what it shows ("Architecture", "Sequence", "Flow"). Name the document "<Context> - <Subject>" ("Portfolio - Serverless integration platform").
+   - Before creating anything, search Lucid for the subject's document. If it exists, add the new diagram there as a new tab; never start a separate document for it.
+   - Standard Import always creates a new document, so build the diagram there, then copy its page into the subject's document with `lucid_run_script` on that document: `await skills.pages.duplicatePages({ sourceDocumentId: "<new document id>", position: "last" })`, then `skills.pages.setTitle(<page id>, "<Tab name>")`. Export the new tab to check it, and tell Thiago the temporary document can be deleted.
 
 ## Putting a diagram on the portfolio
 
@@ -153,4 +155,5 @@ For `mochkai/mochkai-portfolio`:
 - [ ] Lines are elbow, grey, arrowed, and never cross a shape; decisions have YES and NO.
 - [ ] Labels are plain language, consistent in case, and spell-checked.
 - [ ] Nothing from client work (names, people, logos) appears in a public diagram.
+- [ ] It is a tab in the subject's existing Lucid document, not a document of its own.
 - [ ] Exported, looked at, and compared with the examples.
