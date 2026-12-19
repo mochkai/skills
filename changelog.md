@@ -4,6 +4,7 @@
 
 ### Changed
 - `diagramming`: related diagrams go in one Lucid document, one tab per diagram (with how to copy a Standard Import page into the existing document), and YES/NO labels use `"side": "bottom"`.
+- `diagramming`: labels, not sentences. Every box is a two-to-five-word label naming the component and what it does ("SNS message trigger"), never narration, in flowcharts for non-technical readers too.
 
 ### Added
 - `diagramming`: my house style for architecture, flow and sequence diagrams in Lucid (shapes, colours and what they mean, AWS 2024 icon classes, layout grid, labels), when to use each type (flowcharts first for non-technical readers), how to build and check them with the Lucid MCP tools, and how to put one on the portfolio. Three example exports in `diagramming/examples/`.
