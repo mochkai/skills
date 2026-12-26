@@ -37,7 +37,7 @@ Prefer flowcharts: they are the easiest to explain to non-technical people. When
 - **Tool:** Lucid, through the Lucid MCP tools (see "Building it in Lucid" below). Thiago edits the diagrams there afterwards, so they must be real Lucid shapes, not images.
 - **Font:** Inter everywhere. Text is black (`#000000`) or near-black (`#282C33`).
 - **Background:** plain white. No shadows, gradients, fills behind groups or decorative shapes.
-- **Lines:** grey, solid, elbow (right-angle) routing, filled triangle arrowheads ("Equilateral Arrow"). One arrowhead in the direction of flow; arrowheads on both ends only when data really goes both ways (read and write, request and response, auth).
+- **Lines:** Lucid's "steel" grey (`#6F7681`), 3 px, in every diagram type (the darker "smoke" grey, `#4C535D`, is the old style), solid, elbow (right-angle) routing, filled triangle arrowheads ("Equilateral Arrow"). One arrowhead in the direction of flow; arrowheads on both ends only when data really goes both ways (read and write, request and response, auth).
 - **Flow direction:** top to bottom. Side branches go right (or left when the right is taken) and rejoin the main column below.
 - **Grid:** snap everything to a 40 px grid and line shapes up in columns, so most lines are straight. A line never crosses a shape.
 - **Words: labels, not sentences.** A diagram is a direct map of what happens in the system, not a story told with arrows. Each box is a short label of two to five words that names the component and what it does: "API Gateway", "API key valid?", "Payload stored in S3", "SNS message trigger", "SQS queue", "Lambda reads payload from S3", "Third-party API call". Never narrate ("Announce that a new alert has arrived", "Wait in line to be processed"). Name the real component even in a flowchart for non-technical readers: it is the box's shape, colour and order that make it easy to follow, not friendlier wording. Use `+` and `/` to keep labels short ("Payload + JSON config header", "Ticket created / updated"). Sentence case. Spell-check every label (past diagrams shipped with "Agateway", "manualy", "sumary", "Exmple").
@@ -103,9 +103,9 @@ The reference: `examples/architecture.png`.
 - **External platforms** use the generic web icon (`GenericWebSAP2025`, 80 × 76): grey `#5B738B` for the source that sends data in, blue `#2395FF` for the third party it lands in. Label it by role: "Source platform", "Third-party platform".
 - **Spine:** the request path is one vertical column, top (source) to bottom (destination), icons 80 px apart (a 160 px pitch).
 - **Side resources** (a database, a cache) sit to the right of the resource that uses them, on the same row.
-- **Lines:** 3 px, `#4C535D`, elbow with 5 px rounding, filled arrowheads. Two-way arrows for read/write. A loop back up the spine (a token cache read from and written to S3) runs on the right of the column.
+- **Lines:** 3 px, `#6F7681`, elbow with 5 px rounding, filled arrowheads. Two-way arrows for read/write. A loop back up the spine (a token cache read from and written to S3) runs on the right of the column.
 - **Line labels** say what travels, Inter 7 pt, black, beside the line: "Webhook + configuration headers", "OAuth token cache".
-- **Cross-cutting concerns** (monitoring, logging): a dashed curly brace (`BraceNoteBlock`, 3 px `#4C535D`, dashed) spanning the resources it covers, with a dashed arrow from its tip to the service on the right (CloudWatch). Don't draw a line from every resource.
+- **Cross-cutting concerns** (monitoring, logging): a dashed curly brace (`BraceNoteBlock`, 3 px `#6F7681`, dashed) spanning the resources it covers, with a dashed arrow from its tip to the service on the right (CloudWatch). Don't draw a line from every resource.
 - **No layer boxes** for a small system: the spine and the brace say enough. Use the layer boxes below when a single spine no longer fits.
 
 ### Large systems: layer boxes
@@ -124,7 +124,7 @@ When a system has several groups of resources (frontend, API, data and so on), d
 | Processing | `#008A0E` |
 | Observability | `#E81313` |
 
-- Resources inside follow the architecture rules above (80 × 80 icons, short labels, 3 px `#4C535D` lines). People and incoming events sit outside the boxes.
+- Resources inside follow the architecture rules above (80 × 80 icons, short labels, 3 px `#6F7681` lines). People and incoming events sit outside the boxes.
 - Lines between layers leave and enter through clear space: never through an icon or its label, and never along a box's edge.
 - Observability applies to the whole system, so its box stands alone, with no line from each layer.
 
@@ -158,7 +158,7 @@ The one-page summary of a large system. Draw it before the detailed architecture
 - One white rectangle per layer (`SparkRectangleBlock`, 400 × 80, or 120 high when the second line wraps), 3 px outline in the layer's colour.
 - Two lines of text: the layer's name, then its technologies in smaller, lighter text ("API Layer" / "API Gateway + Lambda").
 - What starts a path (the user, a webhook) is a pill, 240 × 80, outlined in orange `#ED7100`.
-- 80 px gaps. Two-way arrows where layers exchange data, one-way arrows into observability.
+- 80 px gaps. Two-way arrows where layers exchange data, one-way **dashed** arrows into observability, which set monitoring apart from the request path. Lines from stacked layers share one route down the side.
 - No AWS icons: those belong in the detailed diagram.
 
 ## Swimlanes
@@ -168,7 +168,7 @@ For one API request or process that crosses several services.
 - **One column per service** (`AdvancedSwimLaneBlock`), 320 px wide, in the order the request reaches them: the client first, data stores last. All the lanes of a diagram have the same height.
 - **Lane header:** the service's real AWS icon, 80 × 80, on the left, with its name beside it ("SQS / Payload queue").
 - **Title** above the lanes, bold, naming the request or process ("POST Integration", "Webhook processing").
-- **Steps** sit in the lane of the service that does them: 240 × 80 rectangles and 160 × 120 decisions, white. Outlines and lines are 3 px `#4C535D`: the lane already says who owns the step, so the outline doesn't need to.
+- **Steps** sit in the lane of the service that does them: 240 × 80 rectangles and 160 × 120 decisions, white. Outlines and lines are 3 px `#6F7681`: the lane already says who owns the step, so the outline doesn't need to.
 - **Starts and ends** (the request, every response) are pills in the client's lane.
 - **Error responses** are red pills (`#E81313` outline and text) in the client's lane, on the same row as the check that failed, with the status code first ("401 Error response / Unauthorized request"). The success response comes last, in grey.
 - Every decision has both branches, and every branch ends in a response or an end.
