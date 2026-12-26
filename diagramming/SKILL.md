@@ -21,6 +21,8 @@ Look at the example PNGs before drawing. When in doubt, open the Lucid documents
 |---|---|---|
 | **Flowchart** (default) | what happens, in what order, and which decisions change the path | anyone, especially non-technical readers: clients, managers, recruiters |
 | **Architecture** | which resources exist and how data moves between them | technical readers |
+| **Layer overview** | the parts of a large system on one page: one box per layer, no individual resources | anyone; the way into a detailed architecture diagram |
+| **Swimlane** | one request step by step, with a column per service, including every error response | technical readers |
 | **Sequence** | the exact order of calls between systems, including optional branches and replies | technical readers who need the detail |
 
 A flowchart takes one of two **perspectives**. Settle which one before drawing, and ask if the request doesn't say:
@@ -104,7 +106,27 @@ The reference: `examples/architecture.png`.
 - **Lines:** 3 px, `#4C535D`, elbow with 5 px rounding, filled arrowheads. Two-way arrows for read/write. A loop back up the spine (a token cache read from and written to S3) runs on the right of the column.
 - **Line labels** say what travels, Inter 7 pt, black, beside the line: "Webhook + configuration headers", "OAuth token cache".
 - **Cross-cutting concerns** (monitoring, logging): a dashed curly brace (`BraceNoteBlock`, 3 px `#4C535D`, dashed) spanning the resources it covers, with a dashed arrow from its tip to the service on the right (CloudWatch). Don't draw a line from every resource.
-- **No layer boxes** for a small system: the spine and the brace say enough. For a large system, group by layer with plain rectangles (2 px, colour-coded title in bold caps) only if a single spine no longer fits.
+- **No layer boxes** for a small system: the spine and the brace say enough. Use the layer boxes below when a single spine no longer fits.
+
+### Large systems: layer boxes
+
+When a system has several groups of resources (frontend, API, data and so on), draw one box per layer around its icons.
+
+- **Box:** Lucid's container (`SparkContainerBlock`), square to the grid, transparent fill, 2 px outline in the layer's colour, with a header row. The title sits at the left of the header, bold, in capitals and in the same colour ("API LAYER").
+- **One colour per layer**, the same in every diagram of that system, overview included:
+
+| Layer | Hex |
+|---|---|
+| Frontend | `#1071E5` |
+| API | `#008573` |
+| AI | `#635DFF` |
+| Data | `#D916A8` |
+| Processing | `#008A0E` |
+| Observability | `#E81313` |
+
+- Resources inside follow the architecture rules above (80 × 80 icons, short labels, 3 px `#4C535D` lines). People and incoming events sit outside the boxes.
+- Lines between layers leave and enter through clear space: never through an icon or its label, and never along a box's edge.
+- Observability applies to the whole system, so its box stands alone, with no line from each layer.
 
 ### AWS 2024 class names
 
@@ -129,6 +151,30 @@ The reference: `examples/architecture.png`.
 
 Anything else: look it up in `lucid://shape-libraries/aws-2024/common` or the per-category catalogues (`lucid://shape-libraries/aws-2024/{category}`). Azure and Google Cloud have their own libraries there.
 
+## Layer overviews
+
+The one-page summary of a large system. Draw it before the detailed architecture, and use the same layers and colours.
+
+- One white rectangle per layer (`SparkRectangleBlock`, 400 × 80, or 120 high when the second line wraps), 3 px outline in the layer's colour.
+- Two lines of text: the layer's name, then its technologies in smaller, lighter text ("API Layer" / "API Gateway + Lambda").
+- What starts a path (the user, a webhook) is a pill, 240 × 80, outlined in orange `#ED7100`.
+- 80 px gaps. Two-way arrows where layers exchange data, one-way arrows into observability.
+- No AWS icons: those belong in the detailed diagram.
+
+## Swimlanes
+
+For one API request or process that crosses several services.
+
+- **One column per service** (`AdvancedSwimLaneBlock`), 320 px wide, in the order the request reaches them: the client first, data stores last. All the lanes of a diagram have the same height.
+- **Lane header:** the service's real AWS icon, 80 × 80, on the left, with its name beside it ("SQS / Payload queue").
+- **Title** above the lanes, bold, naming the request or process ("POST Integration", "Webhook processing").
+- **Steps** sit in the lane of the service that does them: 240 × 80 rectangles and 160 × 120 decisions, white. Outlines and lines are 3 px `#4C535D`: the lane already says who owns the step, so the outline doesn't need to.
+- **Starts and ends** (the request, every response) are pills in the client's lane.
+- **Error responses** are red pills (`#E81313` outline and text) in the client's lane, on the same row as the check that failed, with the status code first ("401 Error response / Unauthorized request"). The success response comes last, in grey.
+- Every decision has both branches, and every branch ends in a response or an end.
+- Yes/No labels follow the flowchart rules: beside the line, never on it.
+- One diagram per request. When a check leads to another request's flow, end in a pill that names it ("Go to POST Integration flow").
+
 ## Sequence diagrams
 
 The reference: `examples/sequence.png`. Keep this style exactly.
@@ -146,7 +192,7 @@ The reference: `examples/sequence.png`. Keep this style exactly.
 2. Sketch the content as a list first (steps, decisions, branches, who owns each), and check it with Thiago if anything is unclear. The content matters more than the drawing.
 3. Write the Standard Import JSON with the sizes, colours and classes above. Use `"Inter"` in the text HTML, `rectangle`/`process`/`decision`/`terminator` shapes with `style.stroke` set to the owner colour and width 4, and `namedShape` for AWS icons.
 4. Run `lucid_validate_diagram_specification`, fix every finding, then `lucid_create_diagram_from_specification` (with `use_assisted_layout: false`, since the positions are deliberate).
-   To edit an existing tab, use `lucid_run_script`. Read the tab first: Thiago edits by hand, so change only what was asked and never reset his arrowheads, icons or positions. Load `basecanvasediting`, `lines` (label side and position) and `text` (label style) with `lucid_load_script_documentation` rather than guessing the API.
+   To edit an existing tab, use `lucid_run_script`. Read the tab first: Thiago edits by hand, so change only what was asked and never reset his arrowheads, icons or positions. When an existing diagram's style differs from this skill, ask him before changing it to match. Load `basecanvasediting`, `lines` (label side and position) and `text` (label style) with `lucid_load_script_documentation` rather than guessing the API.
 5. Export each page with `lucid_export_document_as_PNG` and look at it next to the examples. Fix crossings, uneven gaps, cramped labels and typos, then export again.
 6. **One document per subject, one tab per diagram.** All related diagrams (the architecture, sequence and flow of one system, or every diagram for one client) live in the same Lucid document, each on its own page (tab), titled by what it shows ("Architecture", "Sequence", "Flow"). Name the document "<Context> - <Subject>" ("Portfolio - Serverless integration platform").
    - Before creating anything, search Lucid for the subject's document. If it exists, add the new diagram there as a new tab; never start a separate document for it.
@@ -166,6 +212,7 @@ For `mochkai/mochkai-portfolio`:
 
 - [ ] The type fits the audience (a flowchart unless the reader is technical).
 - [ ] Every colour means what the tables above say, and nothing is coloured for decoration.
+- [ ] Large systems: the overview and the detailed diagram use the same layers and colours. Swimlanes: every branch ends, and errors are red pills in the client's lane.
 - [ ] AWS resources use the real AWS 2024 icons, all 80 × 80, labelled beside them (below them in flowcharts).
 - [ ] Lines are elbow, 3 px, grey (red for failures), with "Equilateral Arrow" heads, and never cross a shape; every branch is labelled, and no label sits on a line.
 - [ ] Flowchart boxes are 160 × 80, decisions 160 × 160, gaps 80 px, and branches line up in rows and columns.
