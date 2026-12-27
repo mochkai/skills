@@ -35,13 +35,13 @@ Prefer flowcharts: they are the easiest to explain to non-technical people. When
 ## Shared rules (all types)
 
 - **Tool:** Lucid, through the Lucid MCP tools (see "Building it in Lucid" below). Thiago edits the diagrams there afterwards, so they must be real Lucid shapes, not images.
-- **Font:** Inter everywhere. Text is black (`#000000`) or near-black (`#282C33`).
+- **Font:** Inter, **8 pt** for all text, titles included (bold). Text is black (`#000000`) or near-black (`#282C33`).
 - **Background:** plain white. No shadows, gradients, fills behind groups or decorative shapes.
-- **Lines:** Lucid's "steel" grey (`#6F7681`), 3 px, in every diagram type (the darker "smoke" grey, `#4C535D`, is the old style), solid, elbow (right-angle) routing, filled triangle arrowheads ("Equilateral Arrow"). One arrowhead in the direction of flow; arrowheads on both ends only when data really goes both ways (read and write, request and response, auth).
+- **Lines:** Lucid's "steel" grey (`#6F7681`), 3 px, in every diagram type (the darker "smoke" grey, `#4C535D`, is the old style), solid, elbow (right-angle) routing with **6 px rounded corners**, filled triangle arrowheads ("Equilateral Arrow"). One arrowhead in the direction of flow; arrowheads on both ends only when data really goes both ways (read and write, request and response, auth).
 - **Flow direction:** top to bottom. Side branches go right (or left when the right is taken) and rejoin the main column below.
 - **Grid:** snap everything to a 40 px grid and line shapes up in columns, so most lines are straight. A line never crosses a shape.
 - **Words: labels, not sentences.** A diagram is a direct map of what happens in the system, not a story told with arrows. Each box is a short label of two to five words that names the component and what it does: "API Gateway", "API key valid?", "Payload stored in S3", "SNS message trigger", "SQS queue", "Lambda reads payload from S3", "Third-party API call". Never narrate ("Announce that a new alert has arrived", "Wait in line to be processed"). Name the real component even in a flowchart for non-technical readers: it is the box's shape, colour and order that make it easy to follow, not friendlier wording. Use `+` and `/` to keep labels short ("Payload + JSON config header", "Ticket created / updated"). Sentence case. Spell-check every label (past diagrams shipped with "Agateway", "manualy", "sumary", "Exmple").
-- **Title:** one bold title per page when the diagram stands alone (a client handover): 14 pt bold, `#282C33`, centred above the diagram, phrased as what the reader learns ("Rollout: who, in what order, and how we know"). Portfolio images have no title inside: the page caption names them.
+- **Title:** one bold title per page when the diagram stands alone (a client handover): 8 pt bold, `#282C33`, centred above the diagram, phrased as what the reader learns ("Rollout: who, in what order, and how we know"). Portfolio images have no title inside: the page caption names them.
 
 ## Flowcharts
 
@@ -51,17 +51,19 @@ The reference: `examples/code-flow.png`. Each shape's **outline colour says who 
 
 | Shape | Lucid class | Size | Use |
 |---|---|---|---|
-| Process (rectangle) | `ProcessBlock` | 160 × 80 | a step |
+| Process (rectangle) | `ProcessBlock` | 160 × 80, or 160 × 120 / 240 × 80 | a step |
 | Decision (diamond) | `DecisionBlock` | 160 × 160 | a yes/no question, ending in "?" ("Pod found?", "Targets met?") |
-| Terminator (pill) | `TerminatorBlockV2` | 160 × 80 | where a path starts or ends: a trigger, the last step ("Send request"), an error that stops the run ("Log error and stop", in red) |
+| Terminator (pill) | `TerminatorBlockV2` | 160 × 80, or 160 × 120 / 240 × 80 | where a path starts or ends: a trigger, the last step ("Send request"), an error that stops the run ("Log error and stop", in red) |
 | AWS icon | AWS 2024 class (table below) | 80 × 80 | a resource a step calls, beside that step, name below the icon |
 | Third-party icon | `GenericWebSAP2025`, blue `#2395FF` | 80 × 76 | the third-party system: beside each step that calls it, and at the end of the flow when it receives the result. Repeat the icon rather than drawing long lines to a single one |
 | Circle connector | `ConnectorBlock` | 160 × 160 | a jump to another flow ("GoTo: Create pod"), in grey |
-| Brand icon in a circle | the brand's block (for example `SFASalesforceLogoBlock`) inside a 160 × 160 circle outlined in the brand's colour | 160 | an external system that starts the flow (at the top) |
-| Small brand badge | a 50 × 50 circle outlined in the step's colour, with the brand icon (for example `SlackAgenticBlock`) inside, centred on the top edge of the step | 50 | the step happens in that tool (a Slack message) |
-| Brand icon in a filled circle | 120 × 120, the brand colour as fill, white glyph (phone for a call recorder, sparkles for AI) | 120 | a service the step calls, beside the step with a two-way arrow |
+| Brand icon in a circle | the brand's block (for example `SFASalesforceLogoBlock`) inside an 80 × 80 circle outlined in the brand's colour | 80 | an external system that starts the flow (at the top) |
+| Small brand badge | a 50 × 50 circle with the brand icon inside, centred on the top edge of the step: outlined in the step's colour (`SlackAgenticBlock`), or a filled brand circle (phone, sparkles) | 50 | the default for a step that has an icon: it happens in that tool or calls that service (a Slack message, a call summary fetch, an AI check) |
+| Brand icon in a filled circle | the brand colour as fill, white glyph (phone for a call recorder, sparkles for AI) | 80 | a service in a system overview, beside our service with a two-way arrow and its name below |
 
-Block outlines are 4 px. Text inside is Inter 8 pt, centred, **two lines at most and ideally a few words**. Make a box bigger only when its content truly can't be shortened.
+Block outlines are **4 px** with **6 px rounded corners**. Text inside is Inter 8 pt, centred, **two lines at most and ideally a few words**.
+
+**Box size:** start at 160 wide × 80 high. When the label doesn't fit, grow in one direction only, whichever suits the content: 160 × 120 (a third line, a badge over a two-line label, or neighbours close by) or 240 × 80 (long words, free space at the sides). Never 240 × 120.
 
 ### Outline colours
 
@@ -76,12 +78,12 @@ Block outlines are 4 px. Text inside is Inter 8 pt, centred, **two lines at most
 
 ### Lines and labels
 
-- **3 px**, `#6F7681`, elbow, "Equilateral Arrow" heads. Set the head explicitly: the plain "Arrow" style is too narrow. A failure path is the one line drawn in red (`#E81313`).
+- **3 px**, `#6F7681`, elbow with 6 px rounded corners, "Equilateral Arrow" heads. Set the head explicitly: the plain "Arrow" style is too narrow. A failure path is the one line drawn in red (`#E81313`).
 - A step that calls a resource and gets something back has a two-way arrow to its icon.
 - **Labels never sit on top of a line**; they go beside it.
 - Decision branches are labelled **YES** and **NO**: uppercase, bold, black, 8 pt, next to where the line leaves the diamond: right of a line going down, above a line going sideways. The main path (usually YES) continues down; the other branch goes sideways. In Standard Import, use `"side": "bottom"`: it puts the labels right of a downward line and above a sideways one, as in the references. (`"top"` puts them on the opposite sides.) When a side branch rejoins the main line from the right just below the diamond, put that YES on the left so it stays clear of the join.
 - A decision with **more than two branches** is one diamond ("Create, update or delete?"), not a chain of them. Each branch label (CREATE, UPDATE, DELETE, same style) goes next to the arrowhead of the block it leads to, not next to the diamond.
-- Other line labels (in system overviews) are bold, lower case, 8 to 10 pt, and say what travels: "trigger event", "call summary", "risk flags", "create, update", "auth".
+- Other line labels (in system overviews) are lower case, 8 pt, and say what travels: "trigger event", "call summary", "risk flags", "create, update", "auth".
 
 ### Layout
 
@@ -103,8 +105,8 @@ The reference: `examples/architecture.png`.
 - **External platforms** use the generic web icon (`GenericWebSAP2025`, 80 × 76): grey `#5B738B` for the source that sends data in, blue `#2395FF` for the third party it lands in. Label it by role: "Source platform", "Third-party platform".
 - **Spine:** the request path is one vertical column, top (source) to bottom (destination), icons 80 px apart (a 160 px pitch).
 - **Side resources** (a database, a cache) sit to the right of the resource that uses them, on the same row.
-- **Lines:** 3 px, `#6F7681`, elbow with 5 px rounding, filled arrowheads. Two-way arrows for read/write. A loop back up the spine (a token cache read from and written to S3) runs on the right of the column.
-- **Line labels** say what travels, Inter 7 pt, black, beside the line: "Webhook + configuration headers", "OAuth token cache".
+- **Lines:** 3 px, `#6F7681`, elbow with 6 px rounding, filled arrowheads. Two-way arrows for read/write. A loop back up the spine (a token cache read from and written to S3) runs on the right of the column.
+- **Line labels** say what travels, Inter 8 pt, black, beside the line: "Webhook + configuration headers", "OAuth token cache".
 - **Cross-cutting concerns** (monitoring, logging): a dashed curly brace (`BraceNoteBlock`, 3 px `#6F7681`, dashed) spanning the resources it covers, with a dashed arrow from its tip to the service on the right (CloudWatch). Don't draw a line from every resource.
 - **No layer boxes** for a small system: the spine and the brace say enough. Use the layer boxes below when a single spine no longer fits.
 
@@ -214,8 +216,8 @@ For `mochkai/mochkai-portfolio`:
 - [ ] Every colour means what the tables above say, and nothing is coloured for decoration.
 - [ ] Large systems: the overview and the detailed diagram use the same layers and colours. Swimlanes: every branch ends, and errors are red pills in the client's lane.
 - [ ] AWS resources use the real AWS 2024 icons, all 80 × 80, labelled beside them (below them in flowcharts).
-- [ ] Lines are elbow, 3 px, grey (red for failures), with "Equilateral Arrow" heads, and never cross a shape; every branch is labelled, and no label sits on a line.
-- [ ] Flowchart boxes are 160 × 80, decisions 160 × 160, gaps 80 px, and branches line up in rows and columns.
+- [ ] Lines are elbow with 6 px rounded corners, 3 px, grey (red for failures), with "Equilateral Arrow" heads, and never cross a shape; every branch is labelled, and no label sits on a line.
+- [ ] Flowchart boxes are 160 × 80 (160 × 120 or 240 × 80 when the label needs it) with 4 px outlines and 6 px corners, all text is 8 pt, decisions 160 × 160, gaps 80 px, and branches line up in rows and columns.
 - [ ] Every label is two to five words naming the component and the action, with no narration; consistent in case and spell-checked.
 - [ ] Text fits its shape: diamonds hold about 15 characters, so put the component in the box before the decision ("API Gateway", then "API key valid?").
 - [ ] Nothing from client work (names, people, logos) appears in a public diagram.
